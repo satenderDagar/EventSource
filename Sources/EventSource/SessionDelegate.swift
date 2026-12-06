@@ -59,14 +59,23 @@ extension SessionDelegate: URLSessionDelegate {
     func urlSession(
         _ session: URLSession,
         didReceive challenge: URLAuthenticationChallenge,
-        completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void
+        completionHandler: @escaping @Sendable (URLSession.AuthChallengeDisposition, URLCredential?) -> Void
     ) {
-        let selector = #selector(URLSessionDelegate.urlSession(_:didReceive:completionHandler:))
         
-        if let delegate = urlSessionDelegate, delegate.responds(to: selector) {
+        guard let delegate = urlSessionDelegate else {
+            completionHandler(.performDefaultHandling, nil)
+            return
+        }
+        
+#if canImport(ObjectiveC)
+        let selector = #selector(URLSessionDelegate.urlSession(_:didReceive:completionHandler:))
+        if delegate.responds(to: selector) {
             delegate.urlSession?(session, didReceive: challenge, completionHandler: completionHandler)
         } else {
             completionHandler(.performDefaultHandling, nil)
         }
+#else
+        delegate.urlSession(session, didReceive: challenge, completionHandler: completionHandler)
+#endif
     }
 }
