@@ -56,7 +56,17 @@ final class SessionDelegate: NSObject, URLSessionDataDelegate {
 
 extension SessionDelegate: URLSessionDelegate {
     
-    func urlSession(_ session: URLSession, didReceive challenge: URLAuthenticationChallenge) async -> (URLSession.AuthChallengeDisposition, URLCredential?) {
-        await urlSessionDelegate?.urlSession?(session, didReceive: challenge) ?? (.performDefaultHandling, nil)
+    func urlSession(
+        _ session: URLSession,
+        didReceive challenge: URLAuthenticationChallenge,
+        completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void
+    ) {
+        let selector = #selector(URLSessionDelegate.urlSession(_:didReceive:completionHandler:))
+        
+        if let delegate = urlSessionDelegate, delegate.responds(to: selector) {
+            delegate.urlSession?(session, didReceive: challenge, completionHandler: completionHandler)
+        } else {
+            completionHandler(.performDefaultHandling, nil)
+        }
     }
 }
